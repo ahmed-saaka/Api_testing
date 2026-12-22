@@ -1,0 +1,17 @@
+# Maven build output
+target/
+
+# Allure generated results and reports
+allure-results/
+allure-report/
+
+# Postman local workspace metadata
+.postman/
+
+# IDE files
+.idea/
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db

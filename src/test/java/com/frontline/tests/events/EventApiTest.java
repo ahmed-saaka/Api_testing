@@ -49,10 +49,9 @@ public class EventApiTest {
                 .statusCode(201)
                 .body("name", equalTo(name))
                 .body("venue", equalTo(venue))
-                .body("startsAt", notNullValue(), equalTo(startsAt))
+                .body("startsAt",equalTo(startsAt))
                 .extract()
                 .path("id");
 
     }
-
 }

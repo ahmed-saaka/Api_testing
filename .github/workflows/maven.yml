@@ -1,0 +1,77 @@
+
+name: REST Assured API Tests
+
+on:
+  push:
+    branches: [ "master" ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: frontline_tickets_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d frontline_tickets_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout Spring Boot API
+        uses: actions/checkout@v4
+        with:
+          repository: ahmed-saaka/spring_web_foundamentals
+          ref: master
+          path: api
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Start API and run REST Assured tests
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/frontline_tickets_test
+          DB_PASSWORD: postgres
+        run: |
+          mvn -f api/pom.xml spring-boot:run > api.log 2>&1 &
+
+          for i in {1..30}; do
+            if curl -fsS http://localhost:8080/v3/api-docs > /dev/null; then
+              echo "Spring Boot API is ready"
+              break
+            fi
+
+            if [ "$i" -eq 30 ]; then
+              echo "Spring Boot API failed to start"
+              cat api.log
+              exit 1
+            fi
+
+            sleep 5
+          done
+
+          mvn clean test
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rest-assured-test-results
+          path: |
+            target/surefire-reports/
+            target/allure-results/
+          if-no-files-found: warn

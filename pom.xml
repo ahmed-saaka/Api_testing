@@ -23,7 +23,7 @@
     </properties>
 
     <dependencies>
-        <!-- API testing -->
+        <!-- REST Assured -->
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>rest-assured</artifactId>
@@ -31,18 +31,21 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- JSON serialization -->
         <dependency>
-    <groupId>com.fasterxml.jackson.core</groupId>
-    <artifactId>jackson-databind</artifactId>
-    <version>2.19.2</version>
-    <scope>test</scope>
-</dependency>
-<dependency>
-    <groupId>com.atlassian.oai</groupId>
-    <artifactId>swagger-request-validator-restassured</artifactId>
-    <version>3.0.0</version>
-    <scope>test</scope>
-</dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.19.2</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- OpenAPI contract validation -->
+        <dependency>
+            <groupId>com.atlassian.oai</groupId>
+            <artifactId>swagger-request-validator-restassured</artifactId>
+            <version>3.0.0</version>
+            <scope>test</scope>
+        </dependency>
 
         <!-- JUnit 5 -->
         <dependency>
@@ -63,6 +66,7 @@
 
     <build>
         <plugins>
+            <!-- Java compiler -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -72,10 +76,24 @@
                 </configuration>
             </plugin>
 
+            <!-- JUnit test execution and Allure results -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
+                <configuration>
+                <properties>
+    <property>
+        <name>listener</name>
+        <value>io.qameta.allure.junit5.AllureJunit5</value>
+    </property>
+</properties>
+                    <systemPropertyVariables>
+                        <allure.results.directory>
+                            ${project.build.directory}/allure-results
+                        </allure.results.directory>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
         </plugins>
     </build>

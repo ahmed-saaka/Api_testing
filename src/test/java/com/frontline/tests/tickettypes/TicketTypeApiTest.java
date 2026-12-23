@@ -2,31 +2,38 @@ package com.frontline.tests.tickettypes;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.notNullValue;
 
 import java.io.IOException;
 import java.util.Map;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvFileSource;
 
 import com.frontline.tests.config.RequestSpecFactory;
 
 public class TicketTypeApiTest {
-    int ticketTypeId;
-     @Test
-    void createTicketType() throws IOException {
+    private int createTestEvent(String name, String venue, String startsAt) throws IOException {
         int eventId = given()
                 .spec(RequestSpecFactory.getRequestSpecification())
-                .body(Map.of("name", "Med", "venue", "Accra", "startsAt", "2027-06-15T18:00:00"))
+                .body(Map.of("name", name, "venue", venue, "startsAt", startsAt))
                 .when()
                 .post("/api/events")
                 .then()
                 .statusCode(201)
-                .body("name", equalTo("Med"))
-                .body("venue", equalTo("Accra"))
-                .body("startsAt", notNullValue())
+                .body("name", equalTo(name))
+                .body("venue", equalTo(venue))
+                .body("startsAt", equalTo(startsAt))
                 .extract()
                 .path("id");
+        return eventId;
+    }
+
+    int ticketTypeId;
+
+    @CsvFileSource(resources = "/testdata/events.csv", numLinesToSkip = 1)
+    @ParameterizedTest
+    void createTicketType(String name, String venue, String startsAt) throws IOException {
+        int eventId = createTestEvent(name, venue, startsAt);
 
         ticketTypeId = given()
                 .spec(RequestSpecFactory.getRequestSpecification())
@@ -43,4 +50,5 @@ public class TicketTypeApiTest {
                 .path("id");
 
     }
+
 }

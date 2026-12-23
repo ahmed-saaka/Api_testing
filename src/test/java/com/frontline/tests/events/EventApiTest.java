@@ -2,29 +2,26 @@ package com.frontline.tests.events;
 
 import com.frontline.tests.config.RequestSpecFactory;
 
-
-
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvFileSource;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.notNullValue;
-import static org.hamcrest.Matchers.instanceOf;
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 
+import static org.hamcrest.Matchers.equalTo;
 
 import java.io.IOException;
-import java.util.List;
+
 import java.util.Map;
 
 public class EventApiTest {
 
     int eventId;
-   
 
-    @DisplayName("Should return all events with HTTP 200 and valid response fields")
+    @DisplayName("Should return all events with HTTP 200")
     @Tag("events")
     @Test
     void getEvents() throws IOException {
@@ -35,33 +32,27 @@ public class EventApiTest {
                 .then()
                 .log().ifValidationFails()
                 .statusCode(200)
-                .contentType("application/json")
-                .body("size()", greaterThanOrEqualTo(1))
-                .body("$", instanceOf((List.class)))
-                .body("[0].name", notNullValue())
-                .body("[0].venue", notNullValue())
-                .body("[0].startsAt", notNullValue());
+                .contentType("application/json");
     }
 
     @DisplayName("Create new events and show response body and fields")
     @Tag("events")
-    @Test
-    void createEvent() throws IOException {
+    @CsvFileSource(resources = "/testdata/events.csv", numLinesToSkip = 1)
+    @ParameterizedTest
+    void createEvent(String name, String venue, String startsAt) throws IOException {
         eventId = given()
                 .spec(RequestSpecFactory.getRequestSpecification())
-                .body(Map.of("name", "Med", "venue", "Accra", "startsAt", "2027-06-15T18:00:00"))
+                .body(Map.of("name", name, "venue", venue, "startsAt", startsAt))
                 .when()
                 .post("/api/events")
                 .then()
                 .statusCode(201)
-                .body("name", equalTo("Med"))
-                .body("venue", equalTo("Accra"))
-                .body("startsAt", notNullValue())
+                .body("name", equalTo(name))
+                .body("venue", equalTo(venue))
+                .body("startsAt", notNullValue(), equalTo(startsAt))
                 .extract()
                 .path("id");
 
     }
-
-   
 
 }

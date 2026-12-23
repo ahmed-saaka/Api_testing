@@ -37,6 +37,12 @@
     <version>2.19.2</version>
     <scope>test</scope>
 </dependency>
+<dependency>
+    <groupId>com.atlassian.oai</groupId>
+    <artifactId>swagger-request-validator-restassured</artifactId>
+    <version>3.0.0</version>
+    <scope>test</scope>
+</dependency>
 
         <!-- JUnit 5 -->
         <dependency>

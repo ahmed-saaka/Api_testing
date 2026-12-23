@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 
+import com.atlassian.oai.validator.restassured.OpenApiValidationFilter;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 import java.util.Map;
@@ -53,6 +54,7 @@ public class TicketClaimApiTest {
 
         Response response = given()
                 .spec(RequestSpecFactory.getRequestSpecification())
+                .filter(new OpenApiValidationFilter("http://localhost:8080/v3/api-docs"))
                 .body(Map.of("ticketTypeId", ticketTypeId, "buyerId", "MED002", "quantity", 5))
                 .pathParam("eventId", eventId)
                 .header("Idempotency-Key", idempotencyKey)

@@ -100,6 +100,16 @@ jobs:
           allure_history: allure-history
           allure_results: target/allure-results
 
+      - name: Inspect generated Allure report
+        if: always()
+        run: |
+          echo "Checking allure-history..."
+          ls -la allure-history/
+          echo "Checking generated files..."
+          find allure-history -maxdepth 2 -type f | head -30
+          echo "Checking git status..."
+          git status --short
+
       - name: Publish Allure report to GitHub Pages
         if: always()
         uses: peaceiris/actions-gh-pages@v4

@@ -5,6 +5,9 @@ import static io.restassured.RestAssured.given;
 import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvFileSource;
+
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 import java.util.Map;
@@ -15,10 +18,11 @@ import com.frontline.tests.config.RequestSpecFactory;
 import io.restassured.response.Response;
 
 public class TicketClaimApiTest {
+    String idempotencyKey = UUID.randomUUID().toString();
 
     @Test
     void ticketClaim() throws IOException {
-        String idempotencyKey = UUID.randomUUID().toString();
+
         int ticketTypeId;
         int eventId = given()
                 .spec(RequestSpecFactory.getRequestSpecification())
@@ -73,7 +77,6 @@ public class TicketClaimApiTest {
 
     @Test
     void getTicketClaim() throws IOException {
-        String idempotencyKey = UUID.randomUUID().toString();
         int claimId;
         int ticketTypeId;
         int eventId = given()
@@ -186,6 +189,51 @@ public class TicketClaimApiTest {
                 .body("claimedCount", equalTo(0))
                 .body("availableCount", equalTo(100))
                 .body("maxPerRequest", equalTo(10));
+    }
+
+    @ParameterizedTest
+    @CsvFileSource(resources = "/testdata/invalid-claim-quantities.csv", numLinesToSkip = 1)
+    void invalidClaimQuantity(int quantity, int expectedStatus) throws IOException {
+
+        int eventId;
+        int ticketTypeId;
+        eventId = given()
+                .spec(RequestSpecFactory.getRequestSpecification())
+                .body(Map.of("name", "Med", "venue", "Accra", "startsAt", "2027-06-15T18:00:00"))
+                .when()
+                .post("/api/events")
+                .then()
+                .statusCode(201)
+                .body("name", equalTo("Med"))
+                .body("venue", equalTo("Accra"))
+                .body("startsAt", notNullValue())
+                .extract()
+                .path("id");
+
+        ticketTypeId = given()
+                .spec(RequestSpecFactory.getRequestSpecification())
+                .body(Map.of("name", "General Access", "price", 200, "capacity", 100))
+                .pathParam("eventId", eventId)
+                .when()
+                .post("/api/events/{eventId}/ticket-types")
+                .then()
+                .statusCode(201)
+                .body("name", equalTo("General Access"))
+                .body("price", equalTo(200))
+                .body("capacity", equalTo(100))
+                .extract()
+                .path("id");
+
+        given()
+                .spec(RequestSpecFactory.getRequestSpecification())
+                .body(Map.of("quantity", quantity, "ticketTypeId", ticketTypeId, "buyerId", "MED002"))
+                .header("Idempotency-Key", idempotencyKey)
+                .pathParam("eventId", eventId)
+                .when()
+                .post("/api/events/{eventId}/claims")
+                .then()
+                .statusCode(expectedStatus);
+
     }
 
 }

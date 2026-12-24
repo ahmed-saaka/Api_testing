@@ -56,8 +56,10 @@ jobs:
           DB_USERNAME: ${{ secrets.POSTGRES_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
         run: |
+          # Start the Spring Boot API
           mvn -f api/pom.xml spring-boot:run > api.log 2>&1 &
 
+          # Wait for the API to become available
           for i in {1..30}; do
             if curl -fsS http://localhost:8080/v3/api-docs > /dev/null; then
               echo "Spring Boot API is ready"
@@ -73,7 +75,20 @@ jobs:
             sleep 5
           done
 
-          mvn clean test
+          # Build the REST Assured test image
+          docker build -t frontline-tests .
+
+          # Prepare the directory for reports
+          rm -rf target
+          mkdir -p target
+
+          # Run tests inside Docker and save reports on the runner
+          docker run --rm \
+            --add-host=host.docker.internal:host-gateway \
+            -e BASE_URL=http://host.docker.internal:8080 \
+            -v "$GITHUB_WORKSPACE/target:/tests/target" \
+            frontline-tests \
+            mvn -B test -Dbase.url=http://host.docker.internal:8080
 
       - name: Check Allure results
         if: always()
@@ -157,6 +172,7 @@ jobs:
             </body>
           </html>
           EOF
+
       - name: Remove copied Git metadata
         if: always() && steps.allure_report.outcome == 'success'
         run: rm -rf allure-history/.git

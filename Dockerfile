@@ -9,6 +9,6 @@ RUN mvn -B -q dependency:go-offline
 COPY src ./src
 
 # The API under test. Override with -e BASE_URL=... when running the container.
-ENV BASE_URL=http://localhost:8080
+ENV BASE_URL=http://host.docker.internal:8080
 
 CMD ["sh", "-c", "mvn -B clean test -Dbase.url=$BASE_URL"]

@@ -1,4 +1,3 @@
-
 package com.frontline.tests.claims;
 
 import static io.restassured.RestAssured.given;
@@ -124,7 +123,7 @@ public class ClaimIdempotencyApiTest {
     void concurrentIdempotencyRequests(String name, String venue,
             String startsAt, int capacity, float price, String buyerId,
             int quantity, int expectedStatus, int expectedClaimedCount,
-            int expectedAvailableCount, int concurrentRequests)
+            int expectedAvailableCount, int concurrentRequests, int maxPerRequest)
             throws IOException, InterruptedException {
 
         int eventId = ClaimTestHelpers.createTestEvent(name, venue, startsAt);
@@ -137,11 +136,11 @@ public class ClaimIdempotencyApiTest {
         CountDownLatch readySignal = new CountDownLatch(concurrentRequests);
 
         try {
-            List<CompletableFuture<io.restassured.response.Response>> requests = new ArrayList<>();
+            List<CompletableFuture<Response>> requests = new ArrayList<>();
 
             for (int i = 0; i < concurrentRequests; i++) {
 
-                CompletableFuture<io.restassured.response.Response> future = CompletableFuture.supplyAsync(() -> {
+                CompletableFuture<Response> future = CompletableFuture.supplyAsync(() -> {
                     readySignal.countDown();
                     try {
                         startSignal.await();
@@ -170,11 +169,11 @@ public class ClaimIdempotencyApiTest {
             readySignal.await();
             startSignal.countDown();
 
-            List<io.restassured.response.Response> responses = requests.stream()
+            List<Response> responses = requests.stream()
                     .map(CompletableFuture::join)
                     .toList();
 
-            for (io.restassured.response.Response response : responses) {
+            for (Response response : responses) {
                 assertEquals(expectedStatus, response.statusCode());
             }
 
@@ -183,19 +182,19 @@ public class ClaimIdempotencyApiTest {
 
             assertTrue(expectedLocation != null && !expectedLocation.isBlank());
 
-            for (io.restassured.response.Response response : responses) {
+            for (Response response : responses) {
                 assertEquals(expectedClaimId, (int) response.path("claimId"));
                 assertEquals(expectedLocation, response.header("Location"));
             }
 
         } finally {
             startSignal.countDown();
-            executor.shutdownNow();
+            executor.shutdown();
         }
 
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
-                expectedClaimedCount, expectedAvailableCount, 10);
+                expectedClaimedCount, expectedAvailableCount, maxPerRequest);
     }
 
     @ParameterizedTest

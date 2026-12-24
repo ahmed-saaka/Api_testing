@@ -97,4 +97,6 @@ Tests that document differences from the OpenAPI contract or behaviours treated 
 
 ## Continuous integration
 
+The workflow needs these repository secrets: `POSTGRES_DB`, `POSTGRES_USER` and `DB_PASSWORD`. They configure the PostgreSQL service and the API's database connection, and are never stored in the repository.
+
 `.github/workflows/maven.yml` runs on pushes to `master`. It checks out the API repository, starts PostgreSQL and the API, runs the test suite, and publishes the Allure report.

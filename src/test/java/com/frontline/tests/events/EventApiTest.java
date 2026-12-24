@@ -19,7 +19,6 @@ import java.util.Map;
 
 public class EventApiTest {
 
-    int eventId;
 
     @DisplayName("Should return all events with HTTP 200")
     @Tag("events")
@@ -40,7 +39,7 @@ public class EventApiTest {
     @CsvFileSource(resources = "/testdata/events/events.csv", numLinesToSkip = 1)
     @ParameterizedTest
     void createEvent(String name, String venue, String startsAt) throws IOException {
-        eventId = given()
+        int eventId = given()
                 .spec(RequestSpecFactory.getRequestSpecification())
                 .body(Map.of("name", name, "venue", venue, "startsAt", startsAt))
                 .when()

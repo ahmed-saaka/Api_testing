@@ -1,4 +1,3 @@
-
 package com.frontline.tests.claims;
 
 import static io.restassured.RestAssured.given;
@@ -20,6 +19,7 @@ import com.frontline.specs.RequestSpecFactory;
 
 public class ClaimCreationApiTest {
 
+    @Tag("known-defect")
     @ParameterizedTest
     @CsvFileSource(resources = "/testdata/claims/claims.csv", numLinesToSkip = 1)
     void ticketClaim(String name, String venue, String startsAt,

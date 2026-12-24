@@ -10,9 +10,9 @@ import java.util.UUID;
 
 import com.frontline.specs.RequestSpecFactory;
 
-class ClaimTestHelpers {
+public class ClaimTestHelpers {
 
-    static int createTestEvent(String name, String venue, String startsAt)
+    public static int createTestEvent(String name, String venue, String startsAt)
             throws IOException {
 
         return given()

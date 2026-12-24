@@ -1,4 +1,3 @@
-
 package com.frontline.tests.claims;
 
 import static io.restassured.RestAssured.given;
@@ -123,16 +122,16 @@ public class TicketAvailabilityApiTest {
         int ticketTypeId = ClaimTestHelpers.createTestTicketType(
                 eventId, capacity, price, name);
 
-        // Claim the initial 6 tickets, leaving 4 available.
+        // Claim the initial batch of tickets.
         ClaimTestHelpers.createTestClaim(
                 eventId, ticketTypeId, buyerId,
                 initialClaimQuantity, price, expectedSuccessStatus);
-        // Claim 3 of the remaining 4 tickets.
+        // Claim the next batch of tickets.
 
         ClaimTestHelpers.createTestClaim(
                 eventId, ticketTypeId, buyerId,
                 firstQuantity, price, expectedSuccessStatus);
-        // Attempt to claim 2 when only 1 remains.
+        // Attempt a claim that exceeds the remaining tickets.
         given()
                 .spec(RequestSpecFactory.getRequestSpecification())
                 .header("Idempotency-Key", UUID.randomUUID().toString())

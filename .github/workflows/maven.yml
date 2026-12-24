@@ -16,13 +16,13 @@ jobs:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_DB: frontline_tickets_test
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.DB_PASSWORD }}
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d frontline_tickets_test"
+          --health-cmd "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -52,8 +52,9 @@ jobs:
 
       - name: Start API and run REST Assured tests
         env:
-          DB_URL: jdbc:postgresql://localhost:5432/frontline_tickets_test
-          DB_PASSWORD: postgres
+          TEST_DB_URL: jdbc:postgresql://localhost:5432/${{ secrets.POSTGRES_DB }}
+          DB_USERNAME: ${{ secrets.POSTGRES_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
         run: |
           mvn -f api/pom.xml spring-boot:run > api.log 2>&1 &
 
@@ -158,17 +159,7 @@ jobs:
           EOF
       - name: Remove copied Git metadata
         if: always() && steps.allure_report.outcome == 'success'
-        run: sudo rm -rf allure-history/.git
-
-      - name: Inspect generated Allure report
-        if: always() && steps.allure_report.outcome == 'success'
-        run: |
-          echo "Checking allure-history..."
-          ls -la allure-history/
-          echo "Checking generated files..."
-          find allure-history -maxdepth 2 -type f | head -30
-          echo "Checking git status..."
-          git status --short
+        run: rm -rf allure-history/.git
 
       - name: Publish Allure report to GitHub Pages
         if: always() && steps.allure_report.outcome == 'success'
@@ -185,6 +176,5 @@ jobs:
           name: rest-assured-test-results
           path: |
             target/surefire-reports/
-            target/allure-results/
-            allure-history/
+            allure-report/
           if-no-files-found: warn

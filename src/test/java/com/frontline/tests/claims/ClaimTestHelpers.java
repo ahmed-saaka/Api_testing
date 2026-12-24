@@ -100,4 +100,21 @@ class ClaimTestHelpers {
                 .body("availableCount", equalTo(expectedAvailableCount))
                 .body("maxPerRequest", equalTo(maxPerRequest));
     }
+
+
+    static void verifyTicketInventory(int eventId, int ticketTypeId,
+        int expectedClaimedCount, int expectedAvailableCount)
+        throws IOException {
+
+    given()
+            .spec(RequestSpecFactory.getRequestSpecification())
+            .pathParam("eventId", eventId)
+            .pathParam("ticketTypeId", ticketTypeId)
+            .when()
+            .get("/api/events/{eventId}/ticket-types/{ticketTypeId}/availability")
+            .then()
+            .statusCode(200)
+            .body("claimedCount", equalTo(expectedClaimedCount))
+            .body("availableCount", equalTo(expectedAvailableCount));
+}
 }

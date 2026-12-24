@@ -1,0 +1,2 @@
+name,venue,startsAt,capacity,price,buyerId,initialClaimQuantity,firstQuantity,secondQuantity,expectedSuccessStatus,expectedConflictStatus,expectedClaimedCount,expectedAvailableCount,maxPerRequest
+Partial Sell Out Test Event,Test Venue,2027-02-15T10:00:00,10,200,MED002,6,3,2,201,409,9,1,10

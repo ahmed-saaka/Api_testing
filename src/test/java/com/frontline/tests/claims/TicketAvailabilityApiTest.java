@@ -16,8 +16,7 @@ import com.frontline.specs.RequestSpecFactory;
 public class TicketAvailabilityApiTest {
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/availability.csv",
-            numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/availability.csv", numLinesToSkip = 1)
     void getTicketAvailability(String name, String venue,
             String startsAt, int capacity, float price,
             int expectedClaimedCount, int expectedAvailableCount,
@@ -46,8 +45,7 @@ public class TicketAvailabilityApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/claims.csv",
-            numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims.csv", numLinesToSkip = 1)
     void availabilityAfterClaim(String name, String venue,
             String startsAt, int capacity, float price, String buyerId,
             int quantity, int unknownEventId, int expectedStatus,
@@ -70,8 +68,7 @@ public class TicketAvailabilityApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/sold-out.csv",
-            numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/sold-out.csv", numLinesToSkip = 1)
     void soldOutEventTest(String name, String venue,
             String startsAt, int capacity, float price, String buyerId,
             int quantity, int expectedStatus, int expectedClaimedCount,
@@ -105,5 +102,47 @@ public class TicketAvailabilityApiTest {
                 eventId, ticketTypeId, name, capacity,
                 expectedClaimedCount, expectedAvailableCount,
                 maxPerRequest);
+    }
+
+    @ParameterizedTest
+    @CsvFileSource(resources = "/testdata/partial-sell-out.csv", numLinesToSkip = 1)
+    void partialSellOut(String name, String venue, String startsAt,
+            int capacity, float price, String buyerId,
+            int initialClaimQuantity, int firstQuantity, int secondQuantity,
+            int expectedSuccessStatus, int expectedConflictStatus,
+            int expectedClaimedCount, int expectedAvailableCount,
+            int maxPerRequest) throws IOException {
+
+        int eventId = ClaimTestHelpers.createTestEvent(name, venue, startsAt);
+
+        int ticketTypeId = ClaimTestHelpers.createTestTicketType(
+                eventId, capacity, price, name);
+
+        // Claim the initial 6 tickets, leaving 4 available.
+       ClaimTestHelpers.createTestClaim(
+        eventId, ticketTypeId, buyerId,
+        initialClaimQuantity, price, expectedSuccessStatus);
+        // Claim 3 of the remaining 4 tickets.
+
+      ClaimTestHelpers.createTestClaim(
+        eventId, ticketTypeId, buyerId,
+        firstQuantity, price, expectedSuccessStatus);
+        // Attempt to claim 2 when only 1 remains.
+        given()
+                .spec(RequestSpecFactory.getRequestSpecification())
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .pathParam("eventId", eventId)
+                .body(Map.of(
+                        "ticketTypeId", ticketTypeId,
+                        "buyerId", buyerId,
+                        "quantity", secondQuantity))
+                .when()
+                .post("/api/events/{eventId}/claims")
+                .then()
+                .statusCode(expectedConflictStatus);
+
+        ClaimTestHelpers.getTicketAvailability(
+                eventId, ticketTypeId, name, capacity,
+                expectedClaimedCount, expectedAvailableCount, maxPerRequest);
     }
 }

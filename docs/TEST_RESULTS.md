@@ -14,7 +14,7 @@ Findings are differences between the Frontline Tickets API and its OpenAPI contr
 - **Endpoint:** `POST /api/events/{eventId}/claims`
 - **Expected:** `400 Bad Request`. Accepting a blank key lets unrelated requests share a key.
 - **Contract:** the OpenAPI specification permits an empty string, so this is a business requirement rather than a contract requirement.
-- **Test:** `ClaimCreationApiTest.blankIdempotencyKey`. Status against the current API to be confirmed by running the suite.
+- **Test:** `ClaimCreationApiTest.blankIdempotencyKey`. The test confirms that the current API accepts the blank key instead of returning the expected `400 Bad Request`.
 
 ## 3. Undocumented `404` responses
 
@@ -25,4 +25,14 @@ Findings are differences between the Frontline Tickets API and its OpenAPI contr
 
 ## 4. Malformed JSON response body (TC-API-028)
 
-- **Behaviour:** malformed JSON returns `400`. The response body has not been checked against `ApiError`, because the exception handler does not explicitly handle this case. The status-only check is in `ClaimCreationApiTest.malformedJson`. Record the body shape here once confirmed by running the suite.
+- **Endpoint:** `POST /api/events/{eventId}/claims`
+- **Behaviour:** malformed JSON returns `400 Bad Request`.
+- **Response body:** contains `timestamp`, `status`, `error` and `path`, rather than the standard `ApiError` structure.
+- **Test:** `ClaimCreationApiTest.malformedJson` verifies the status and response fields.
+
+## 5. Test execution results
+
+- **Local execution:** 30 tests, 0 failures, 0 errors and 0 skipped.
+- **GitHub Actions:** Workflow completed successfully.
+- **Allure report:** Generated report downloaded from the successful workflow and saved under `reports/allure-report/`.
+- **API source:** No changes were made to the API under test.

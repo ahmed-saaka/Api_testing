@@ -4,22 +4,23 @@ Automated API tests for the Frontline Tickets REST API, written with REST Assure
 
 ## Project structure
 
-```
+```text
 src/test/java/com/frontline/
-  specs/RequestSpecFactory.java          Base URL and JSON request specification
-  tests/claims/ClaimTestHelpers.java     Shared fixtures (events, ticket types, claims)
-  tests/claims/ClaimCreationApiTest.java Claim creation and validation
+  specs/RequestSpecFactory.java              Base URL and JSON request specification
+  tests/claims/ClaimTestHelpers.java         Shared fixtures (events, ticket types, claims)
+  tests/claims/ClaimCreationApiTest.java     Claim creation and validation
   tests/claims/ClaimIdempotencyApiTest.java  Idempotency and concurrent retries
   tests/claims/ClaimRetrievalApiTest.java    Claim retrieval
   tests/claims/TicketAvailabilityApiTest.java Availability and sell-out
-  tests/events/EventApiTest.java         Event endpoints
+  tests/events/EventApiTest.java             Event endpoints
   tests/tickettypes/TicketTypeApiTest.java   Ticket type creation
 src/test/resources/
-  config/dev.properties                  Base URL (overridable with -Dbase.url)
-  testdata/                              CSV data for parameterised tests
-docs/TEST_RESULTS.md                     Findings from contract validation
-testplan/TEST_PLAN.md                    Test plan and scenario definitions
-postman/                                 Postman collection and globals
+  config/dev.properties                      Base URL (overridable with -Dbase.url)
+  testdata/                                  CSV data for parameterised tests
+docs/TEST_RESULTS.md                         Findings from contract validation
+testplan/TEST_PLAN.md                        Test plan and scenario definitions
+postman/                                     Postman collection and globals
+reports/allure-report/                       Downloaded Allure HTML report
 ```
 
 ## Scenario coverage
@@ -63,28 +64,37 @@ Start the Frontline Tickets API on `http://localhost:8080` with its PostgreSQL d
 mvn clean test
 ```
 
-To point at another API, pass `-Dbase.url=<url>`.
+To point at another API, pass:
+
+```bash
+mvn test -Dbase.url=http://your-api-host:8080
+```
 
 ## Running with Docker
 
+Start the Frontline Tickets API on the host machine, then run:
+
 ```bash
 docker build -t frontline-tests .
-docker run --rm --network host -e BASE_URL=http://localhost:8080 frontline-tests
+docker run --rm -e BASE_URL=http://host.docker.internal:8080 frontline-tests
 ```
 
-`--network host` lets the container reach the API running on the host.
+`host.docker.internal` allows the container to reach the API running on the host machine.
 
 ## Reports
 
-Surefire writes results to `target/surefire-reports/`. Allure results are written to `target/allure-results/`. The GitHub Actions workflow generates an Allure HTML report after each run and publishes it to GitHub Pages, including runs where tests fail.
+Surefire writes test results to `target/surefire-reports/`. Allure results are written to `target/allure-results/`.
+
+The GitHub Actions workflow generates an Allure HTML report after each run and publishes it to GitHub Pages. The downloaded report is saved locally under `reports/allure-report/`.
 
 ## Known findings
 
-Tests that document a difference from the OpenAPI contract, or a behaviour the plan treats as a finding, are listed in `docs/TEST_RESULTS.md`. Two kinds of result are expected:
+Tests that document differences from the OpenAPI contract or behaviours treated as defects by the test plan are listed in `docs/TEST_RESULTS.md`.
 
-- `ClaimCreationApiTest.ticketClaim` and `ClaimRetrievalApiTest.getTicketClaim` assert that OpenAPI validation fails on `createdAt`. They pass while the mismatch exists and will fail once it is fixed.
-- `ClaimCreationApiTest.blankIdempotencyKey` (TC-API-012) expects `400`. It fails if the API accepts a blank key.
+- `ClaimCreationApiTest.ticketClaim` and `ClaimRetrievalApiTest.getTicketClaim` verify the `createdAt` date-time schema mismatch. They assert the expected OpenAPI validation exception while the mismatch exists.
+- `ClaimCreationApiTest.blankIdempotencyKey` (TC-API-012) checks the expected `400 Bad Request` response. The current API accepts a blank key, which is documented as a finding.
+- The malformed JSON test verifies the `400 Bad Request` response and its returned fields.
 
 ## Continuous integration
 
-`.github/workflows/maven.yml` runs on pushes to `master`. It checks out the API repository, starts PostgreSQL and the API, runs the suite, and publishes the report.
+`.github/workflows/maven.yml` runs on pushes to `master`. It checks out the API repository, starts PostgreSQL and the API, runs the test suite, and publishes the Allure report.

@@ -2,6 +2,7 @@
   "info": {
     "_postman_id": "9ad1e832-56e4-47fb-931e-d2d6d0d64e32",
     "name": "Frontline Tickets API",
+    "description": "Postman requests for setting up test data, creating claims, retrieving claims and checking ticket availability.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "61014784"
   },
@@ -11,6 +12,27 @@
       "item": [
         {
           "name": "Create Test Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Event created successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Event ID is returned\", function () {",
+                  "    pm.expect(response.id).to.exist;",
+                  "});",
+                  "if (response.id !== undefined) {",
+                  "    pm.collectionVariables.set(\"eventId\", response.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -43,6 +65,27 @@
         },
         {
           "name": "Create Test Ticket Type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ticket type created successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Ticket type ID is returned\", function () {",
+                  "    pm.expect(response.id).to.exist;",
+                  "});",
+                  "if (response.id !== undefined) {",
+                  "    pm.collectionVariables.set(\"ticketTypeId\", response.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -79,6 +122,27 @@
     },
     {
       "name": "Create Claim",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Claim created successfully\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "pm.test(\"Claim ID is returned\", function () {",
+              "    pm.expect(response.id).to.exist;",
+              "});",
+              "if (response.id !== undefined) {",
+              "    pm.collectionVariables.set(\"claimId\", response.id);",
+              "}"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "header": [
@@ -88,7 +152,7 @@
           },
           {
             "key": "Idempotency-Key",
-            "value": "postman-claim-example-001"
+            "value": "{{$guid}}"
           }
         ],
         "body": {
@@ -117,6 +181,25 @@
     },
     {
       "name": "Check Ticket Availability",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Availability request succeeds\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "pm.test(\"Availability fields are returned\", function () {",
+              "    pm.expect(response.availableCount).to.exist;",
+              "    pm.expect(response.claimedCount).to.exist;",
+              "});"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "header": [],
@@ -139,6 +222,24 @@
     },
     {
       "name": "Get Claim",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Claim retrieval succeeds\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "pm.test(\"Returned claim matches the saved claim ID\", function () {",
+              "    pm.expect(String(response.id)).to.eql(String(pm.collectionVariables.get(\"claimId\")));",
+              "});"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "header": [],
@@ -162,7 +263,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": ""
+      "value": "http://localhost:8080"
     },
     {
       "key": "eventId",

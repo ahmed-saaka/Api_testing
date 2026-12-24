@@ -77,6 +77,32 @@ public class ClaimCreationApiTest {
     }
 
     @ParameterizedTest
+    @CsvFileSource(resources = "/testdata/claims.csv", numLinesToSkip = 1)
+    void unknownEvent(String name, String venue, String startsAt,
+            int capacity, float price, String buyerId, int quantity,
+            int unknownEventId, int expectedStatus, int unknownClaimId,
+            String secondEventName, int maxPerRequest,
+            int expectedSuccessStatus) throws IOException {
+
+        int ticketTypeId = ClaimTestHelpers.createTestTicketType(
+                ClaimTestHelpers.createTestEvent(name, venue, startsAt),
+                capacity, price, name);
+
+        given()
+                .spec(RequestSpecFactory.getRequestSpecification())
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .pathParam("eventId", unknownEventId)
+                .body(Map.of(
+                        "ticketTypeId", ticketTypeId,
+                        "buyerId", buyerId,
+                        "quantity", quantity))
+                .when()
+                .post("/api/events/{eventId}/claims")
+                .then()
+                .statusCode(expectedStatus);
+    }
+
+    @ParameterizedTest
     @CsvFileSource(resources = "/testdata/invalid-claim-quantities.csv", numLinesToSkip = 1)
     void invalidClaimQuantity(int quantity, int expectedStatus,
             String name, String venue, String startsAt,
@@ -160,6 +186,30 @@ public class ClaimCreationApiTest {
                 .then()
                 .statusCode(expectedBadRequestStatus)
                 .body("fields.buyerId", notNullValue());
+    }
+
+    @ParameterizedTest
+    @CsvFileSource(resources = "/testdata/negative-claims.csv", numLinesToSkip = 1)
+    void missingTicketTypeId(String name, String venue, String startsAt,
+            int capacity, float price, String buyerId, int quantity,
+            int unknownTicketTypeId, String blankIdempotencyKey,
+            int expectedBadRequestStatus, int expectedNotFoundStatus)
+            throws IOException {
+        int eventId = ClaimTestHelpers.createTestEvent(name, venue, startsAt);
+
+        given()
+                .spec(RequestSpecFactory.getRequestSpecification())
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .pathParam("eventId", eventId)
+                .body(Map.of(
+                        "buyerId", buyerId,
+                        "quantity", quantity))
+                .when()
+                .post("/api/events/{eventId}/claims")
+                .then()
+                .statusCode(expectedBadRequestStatus)
+                .body("fields.ticketTypeId", notNullValue());
+
     }
 
     @ParameterizedTest

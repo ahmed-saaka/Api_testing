@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -124,7 +125,7 @@ public class ClaimIdempotencyApiTest {
             String startsAt, int capacity, float price, String buyerId,
             int quantity, int expectedStatus, int expectedClaimedCount,
             int expectedAvailableCount, int concurrentRequests)
-            throws IOException {
+            throws IOException, InterruptedException {
 
         int eventId = ClaimTestHelpers.createTestEvent(name, venue, startsAt);
         int ticketTypeId = ClaimTestHelpers.createTestTicketType(
@@ -132,6 +133,8 @@ public class ClaimIdempotencyApiTest {
         String key = UUID.randomUUID().toString();
 
         ExecutorService executor = Executors.newFixedThreadPool(concurrentRequests);
+        CountDownLatch startSignal = new CountDownLatch(1);
+        CountDownLatch readySignal = new CountDownLatch(concurrentRequests);
 
         try {
             List<CompletableFuture<io.restassured.response.Response>> requests = new ArrayList<>();
@@ -139,7 +142,9 @@ public class ClaimIdempotencyApiTest {
             for (int i = 0; i < concurrentRequests; i++) {
 
                 CompletableFuture<io.restassured.response.Response> future = CompletableFuture.supplyAsync(() -> {
+                    readySignal.countDown();
                     try {
+                        startSignal.await();
                         return given()
                                 .spec(RequestSpecFactory.getRequestSpecification())
                                 .header("Idempotency-Key", key)
@@ -151,6 +156,10 @@ public class ClaimIdempotencyApiTest {
                                 .when()
                                 .post("/api/events/{eventId}/claims");
 
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new RuntimeException(e);
+
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
@@ -158,6 +167,8 @@ public class ClaimIdempotencyApiTest {
 
                 requests.add(future);
             }
+            readySignal.await();
+            startSignal.countDown();
 
             List<io.restassured.response.Response> responses = requests.stream()
                     .map(CompletableFuture::join)
@@ -178,7 +189,8 @@ public class ClaimIdempotencyApiTest {
             }
 
         } finally {
-            executor.shutdown();
+            startSignal.countDown();
+            executor.shutdownNow();
         }
 
         ClaimTestHelpers.getTicketAvailability(

@@ -2,7 +2,9 @@
 package com.frontline.tests.claims;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.notNullValue;
 
 import java.io.IOException;
 import java.util.Map;
@@ -119,14 +121,14 @@ public class TicketAvailabilityApiTest {
                 eventId, capacity, price, name);
 
         // Claim the initial 6 tickets, leaving 4 available.
-       ClaimTestHelpers.createTestClaim(
-        eventId, ticketTypeId, buyerId,
-        initialClaimQuantity, price, expectedSuccessStatus);
+        ClaimTestHelpers.createTestClaim(
+                eventId, ticketTypeId, buyerId,
+                initialClaimQuantity, price, expectedSuccessStatus);
         // Claim 3 of the remaining 4 tickets.
 
-      ClaimTestHelpers.createTestClaim(
-        eventId, ticketTypeId, buyerId,
-        firstQuantity, price, expectedSuccessStatus);
+        ClaimTestHelpers.createTestClaim(
+                eventId, ticketTypeId, buyerId,
+                firstQuantity, price, expectedSuccessStatus);
         // Attempt to claim 2 when only 1 remains.
         given()
                 .spec(RequestSpecFactory.getRequestSpecification())
@@ -144,5 +146,58 @@ public class TicketAvailabilityApiTest {
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
                 expectedClaimedCount, expectedAvailableCount, maxPerRequest);
+    }
+
+    @ParameterizedTest
+    @CsvFileSource(resources = "/testdata/negative-availability.csv", numLinesToSkip = 1)
+    void getAvailabilityWithUnknownEvent(String name, String venue,
+            String startsAt, int capacity, float price,
+            int unknownEventId, int unknownTicketTypeId,
+            int expectedNotFoundStatus) throws IOException {
+
+        int eventId = ClaimTestHelpers.createTestEvent(
+                name, venue, startsAt);
+
+        int ticketTypeId = ClaimTestHelpers.createTestTicketType(
+                eventId, capacity, price, name);
+
+        given()
+                .spec(RequestSpecFactory.getRequestSpecification())
+                .pathParam("eventId", unknownEventId)
+                .pathParam("ticketTypeId", ticketTypeId)
+                .when()
+                .get("/api/events/{eventId}/ticket-types/{ticketTypeId}/availability")
+                .then()
+                .statusCode(expectedNotFoundStatus)
+                .body("timestamp", notNullValue())
+                .body("status", equalTo(expectedNotFoundStatus))
+                .body("error", equalTo("Not Found"))
+                .body("message", containsString("Event " + unknownEventId + " not found"))
+                .body("fields", equalTo(Map.of()));
+    }
+
+    @ParameterizedTest
+    @CsvFileSource(resources = "/testdata/negative-availability.csv", numLinesToSkip = 1)
+    void getAvailabilityWithUnknownTicketType(String name, String venue,
+            String startsAt, int capacity, float price,
+            int unknownEventId, int unknownTicketTypeId,
+            int expectedNotFoundStatus) throws IOException {
+
+        int eventId = ClaimTestHelpers.createTestEvent(
+                name, venue, startsAt);
+
+        given()
+                .spec(RequestSpecFactory.getRequestSpecification())
+                .pathParam("eventId", eventId)
+                .pathParam("ticketTypeId", unknownTicketTypeId)
+                .when()
+                .get("/api/events/{eventId}/ticket-types/{ticketTypeId}/availability")
+                .then()
+                .statusCode(expectedNotFoundStatus)
+                .body("timestamp", notNullValue())
+                .body("status", equalTo(expectedNotFoundStatus))
+                .body("error", equalTo("Not Found"))
+                .body("message", containsString("Ticket type " + unknownTicketTypeId + " not found"))
+                .body("fields", equalTo(Map.of()));
     }
 }

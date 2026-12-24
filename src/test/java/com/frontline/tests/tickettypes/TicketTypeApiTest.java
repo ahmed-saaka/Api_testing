@@ -9,7 +9,7 @@ import java.util.Map;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 
-import com.frontline.tests.config.RequestSpecFactory;
+import com.frontline.specs.RequestSpecFactory;
 
 public class TicketTypeApiTest {
     private int createTestEvent(String name, String venue, String startsAt) throws IOException {

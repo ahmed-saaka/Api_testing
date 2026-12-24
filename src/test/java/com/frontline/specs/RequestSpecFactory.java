@@ -1,4 +1,4 @@
-package com.frontline.tests.config;
+package com.frontline.specs;
 
 import java.io.IOException;
 import java.util.Properties;
@@ -12,10 +12,10 @@ public class RequestSpecFactory {
         Properties properties = new Properties();
 
         try (var input = RequestSpecFactory.class.getClassLoader()
-                .getResourceAsStream("config.properties")) {
+                .getResourceAsStream("config/dev.properties")) {
 
             if (input == null) {
-                throw new IOException("config.properties not found");
+                throw new IOException("config/dev.properties not found");
             }
 
             properties.load(input);
@@ -25,5 +25,21 @@ public class RequestSpecFactory {
                 .setBaseUri(properties.getProperty("base.url"))
                 .setContentType("application/json")
                 .build();
+    }
+
+    public static String getBaseUrl() throws IOException {
+        Properties properties = new Properties();
+
+        try (var input = RequestSpecFactory.class.getClassLoader()
+                .getResourceAsStream("config/dev.properties")) {
+
+            if (input == null) {
+                throw new IOException("config/dev.properties not found");
+            }
+
+            properties.load(input);
+        }
+
+        return properties.getProperty("base.url");
     }
 }

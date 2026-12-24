@@ -1,2 +1,2 @@
-name,venue,startsAt,capacity,price
-REST Assured Test Event,Test Venue,2027-02-15T10:00:00,10,200
+name,venue,startsAt,capacity,price,buyerId,quantity,unknownEventId,expectedStatus,unknownClaimId,secondEventName,maxPerRequest,expectedSuccessStatus
+REST Assured Test Event,Test Venue,2027-02-15T10:00:00,10,200,MED002,5,2147483647,404,2147483647,Second REST Assured Event,10,201

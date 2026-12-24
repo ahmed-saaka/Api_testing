@@ -1,0 +1,2 @@
+name,venue,startsAt,capacity,price,buyerId,quantity,expectedStatus,expectedClaimedCount,expectedAvailableCount,expectedSuccessStatus,maxPerRequest
+Sold Out Test Event,Test Venue,2027-02-15T10:00:00,1,200,MED002,1,409,1,0,201,10

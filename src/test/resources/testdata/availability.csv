@@ -1,0 +1,2 @@
+name,venue,startsAt,capacity,price,expectedClaimedCount,expectedAvailableCount,maxPerRequest,expectedStatus
+Ticket Availability Test Event,Test Venue,2027-02-15T10:00:00,10,200,0,10,10,200

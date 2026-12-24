@@ -1,0 +1,2 @@
+name,venue,startsAt,capacity,price,buyerId,quantity,unknownEventId,expectedNotFoundStatus,unknownClaimId,secondEventName,expectedClaimCreationStatus,expectedRetrievalStatus
+Claim Retrieval Test Event,Test Venue,2027-02-15T10:00:00,10,200,MED002,1,2147483647,404,2147483647,Second Claim Retrieval Event,201,200

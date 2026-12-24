@@ -1,6 +1,6 @@
 package com.frontline.tests.events;
 
-import com.frontline.tests.config.RequestSpecFactory;
+import com.frontline.specs.RequestSpecFactory;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -9,7 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.notNullValue;
+
 
 import static org.hamcrest.Matchers.equalTo;
 

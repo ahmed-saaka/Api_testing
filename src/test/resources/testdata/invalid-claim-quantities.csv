@@ -1,3 +1,4 @@
-quantity,expectedStatus,name,venue,startsAt,buyerId
-0,400,Invalid Quantity Test Event,Test Venue,2027-02-15T10:00:00,MED002
-11,400,Invalid Quantity Test Event,Test Venue,2027-02-15T10:00:00,MED002
+
+quantity,expectedStatus,name,venue,startsAt,buyerId,capacity,price
+0,400,Invalid Quantity Test Event,Test Venue,2027-02-15T10:00:00,MED002,100,200
+11,400,Invalid Quantity Test Event,Test Venue,2027-02-15T10:00:00,MED002,100,200

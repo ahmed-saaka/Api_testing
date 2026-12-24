@@ -30,7 +30,7 @@ public class TicketTypeApiTest {
 
     int ticketTypeId;
 
-    @CsvFileSource(resources = "/testdata/events.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/events/events.csv", numLinesToSkip = 1)
     @ParameterizedTest
     void createTicketType(String name, String venue, String startsAt) throws IOException {
         int eventId = createTestEvent(name, venue, startsAt);

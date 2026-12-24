@@ -37,7 +37,7 @@ public class EventApiTest {
 
     @DisplayName("Create new events and show response body and fields")
     @Tag("events")
-    @CsvFileSource(resources = "/testdata/events.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/events/events.csv", numLinesToSkip = 1)
     @ParameterizedTest
     void createEvent(String name, String venue, String startsAt) throws IOException {
         eventId = given()

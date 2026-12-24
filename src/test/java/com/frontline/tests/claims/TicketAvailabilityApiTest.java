@@ -18,7 +18,7 @@ import com.frontline.specs.RequestSpecFactory;
 public class TicketAvailabilityApiTest {
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/availability.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/availability/availability.csv", numLinesToSkip = 1)
     void getTicketAvailability(String name, String venue,
             String startsAt, int capacity, float price,
             int expectedClaimedCount, int expectedAvailableCount,
@@ -47,7 +47,7 @@ public class TicketAvailabilityApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/claims.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/claims.csv", numLinesToSkip = 1)
     void availabilityAfterClaim(String name, String venue,
             String startsAt, int capacity, float price, String buyerId,
             int quantity, int unknownEventId, int expectedStatus,
@@ -70,7 +70,7 @@ public class TicketAvailabilityApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/sold-out.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/availability/sold-out.csv", numLinesToSkip = 1)
     void soldOutEventTest(String name, String venue,
             String startsAt, int capacity, float price, String buyerId,
             int quantity, int expectedStatus, int expectedClaimedCount,
@@ -107,7 +107,7 @@ public class TicketAvailabilityApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/partial-sell-out.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/availability/partial-sell-out.csv", numLinesToSkip = 1)
     void partialSellOut(String name, String venue, String startsAt,
             int capacity, float price, String buyerId,
             int initialClaimQuantity, int firstQuantity, int secondQuantity,
@@ -149,7 +149,7 @@ public class TicketAvailabilityApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/negative-availability.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/availability/negative-availability.csv", numLinesToSkip = 1)
     void getAvailabilityWithUnknownEvent(String name, String venue,
             String startsAt, int capacity, float price,
             int unknownEventId, int unknownTicketTypeId,
@@ -177,7 +177,7 @@ public class TicketAvailabilityApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/negative-availability.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/availability/negative-availability.csv", numLinesToSkip = 1)
     void getAvailabilityWithUnknownTicketType(String name, String venue,
             String startsAt, int capacity, float price,
             int unknownEventId, int unknownTicketTypeId,

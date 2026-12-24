@@ -23,7 +23,7 @@ import io.restassured.response.Response;
 public class ClaimIdempotencyApiTest {
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/idempotency.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/idempotency/idempotency.csv", numLinesToSkip = 1)
     void idempotencyReplay(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int secondQuantity, int expectedStatus,
@@ -76,7 +76,7 @@ public class ClaimIdempotencyApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/idempotency.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/idempotency/idempotency.csv", numLinesToSkip = 1)
     void idempotencyKeyWithDifferentBody(String name, String venue,
             String startsAt, int capacity, float price, String buyerId,
             int quantity, int secondQuantity, int expectedStatus,
@@ -120,7 +120,7 @@ public class ClaimIdempotencyApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/concurrent-idempotency.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/idempotency/concurrent-idempotency.csv", numLinesToSkip = 1)
     void concurrentIdempotencyRequests(String name, String venue,
             String startsAt, int capacity, float price, String buyerId,
             int quantity, int expectedStatus, int expectedClaimedCount,
@@ -199,7 +199,7 @@ public class ClaimIdempotencyApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/cross-event-idempotency.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/idempotency/cross-event-idempotency.csv", numLinesToSkip = 1)
     void idempotencyKeyReusedForDifferentEvent(
             String name, String venue, String startsAt,
             String secondEventName, String secondVenue, String secondStartsAt,

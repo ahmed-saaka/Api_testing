@@ -22,7 +22,7 @@ import com.frontline.specs.RequestSpecFactory;
 public class ClaimCreationApiTest {
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/claims.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/claims.csv", numLinesToSkip = 1)
     void ticketClaim(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int unknownEventId, int expectedStatus, int unknownClaimId,
@@ -77,7 +77,7 @@ public class ClaimCreationApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/claims.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/claims.csv", numLinesToSkip = 1)
     void unknownEvent(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int unknownEventId, int expectedStatus, int unknownClaimId,
@@ -103,7 +103,7 @@ public class ClaimCreationApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/invalid-claim-quantities.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/creation/invalid-claim-quantities.csv", numLinesToSkip = 1)
     void invalidClaimQuantity(int quantity, int expectedStatus,
             String name, String venue, String startsAt,
             String buyerId, int capacity, float price) throws IOException {
@@ -128,22 +128,20 @@ public class ClaimCreationApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/negative-claims.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/creation/missing-idempotency.csv", numLinesToSkip = 1)
     void missingIdempotencyKey(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
-            int unknownTicketTypeId, String blankIdempotencyKey,
-            int expectedBadRequestStatus, int expectedNotFoundStatus)
-            throws IOException {
+            int expectedBadRequestStatus, int expectedClaimedCount,
+            int expectedAvailableCount) throws IOException {
 
         int eventId = ClaimTestHelpers.createTestEvent(
                 name, venue, startsAt);
 
         int ticketTypeId = ClaimTestHelpers.createTestTicketType(
                 eventId, capacity, price, name);
-
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
-                0, capacity, 10);
+                expectedClaimedCount, expectedAvailableCount, 10);
 
         given()
                 .spec(RequestSpecFactory.getRequestSpecification())
@@ -159,11 +157,11 @@ public class ClaimCreationApiTest {
 
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
-                0, capacity, 10);
+                expectedClaimedCount, expectedAvailableCount, 10);
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/negative-claims.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/creation/negative-claims.csv", numLinesToSkip = 1)
     void missingBuyerId(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int unknownTicketTypeId, String blankIdempotencyKey,
@@ -189,7 +187,7 @@ public class ClaimCreationApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/negative-claims.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/creation/negative-claims.csv", numLinesToSkip = 1)
     void missingTicketTypeId(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int unknownTicketTypeId, String blankIdempotencyKey,
@@ -213,7 +211,7 @@ public class ClaimCreationApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/negative-claims.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/creation/negative-claims.csv", numLinesToSkip = 1)
     void unknownTicketType(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int unknownTicketTypeId, String blankIdempotencyKey,
@@ -237,7 +235,7 @@ public class ClaimCreationApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/negative-claims.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/creation/negative-claims.csv", numLinesToSkip = 1)
     void ticketTypeBelongsToAnotherEvent(String name, String venue,
             String startsAt, int capacity, float price, String buyerId,
             int quantity, int unknownTicketTypeId, String blankIdempotencyKey,
@@ -266,7 +264,7 @@ public class ClaimCreationApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/negative-claims.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/creation/negative-claims.csv", numLinesToSkip = 1)
     void blankIdempotencyKey(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int unknownTicketTypeId, String blankIdempotencyKey,
@@ -302,7 +300,7 @@ public class ClaimCreationApiTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/testdata/claim-boundaries.csv", numLinesToSkip = 1)
+    @CsvFileSource(resources = "/testdata/claims/creation/claim-boundaries.csv", numLinesToSkip = 1)
     void claimQuantityBoundary(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int expectedStatus) throws IOException {

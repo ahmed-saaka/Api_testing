@@ -16,7 +16,7 @@ import com.frontline.specs.RequestSpecFactory;
 public class ClaimRetrievalApiTest {
 
         @ParameterizedTest
-        @CsvFileSource(resources = "/testdata/retrieval.csv", numLinesToSkip = 1)
+        @CsvFileSource(resources = "/testdata/claims/retrieval/retrieval.csv", numLinesToSkip = 1)
         void getTicketClaim(String name, String venue, String startsAt,
                         int capacity, float price, String buyerId, int quantity,
                         int unknownEventId, int expectedNotFoundStatus,
@@ -52,7 +52,7 @@ public class ClaimRetrievalApiTest {
         }
 
         @ParameterizedTest
-        @CsvFileSource(resources = "/testdata/retrieval.csv", numLinesToSkip = 1)
+        @CsvFileSource(resources = "/testdata/claims/retrieval/retrieval.csv", numLinesToSkip = 1)
         void getClaimWithUnknownEvent(String name, String venue,
                         String startsAt, int capacity, float price, String buyerId,
                         int quantity, int unknownEventId, int expectedNotFoundStatus,
@@ -86,7 +86,7 @@ public class ClaimRetrievalApiTest {
         }
 
         @ParameterizedTest
-        @CsvFileSource(resources = "/testdata/retrieval.csv", numLinesToSkip = 1)
+        @CsvFileSource(resources = "/testdata/claims/retrieval/retrieval.csv", numLinesToSkip = 1)
         void getUnknownClaim(String name, String venue, String startsAt,
                         int capacity, float price, String buyerId, int quantity,
                         int unknownEventId, int expectedNotFoundStatus,
@@ -113,7 +113,7 @@ public class ClaimRetrievalApiTest {
         }
 
         @ParameterizedTest
-        @CsvFileSource(resources = "/testdata/retrieval.csv", numLinesToSkip = 1)
+        @CsvFileSource(resources = "/testdata/claims/retrieval/retrieval.csv", numLinesToSkip = 1)
         void getClaimUsingWrongEvent(String name, String venue,
                         String startsAt, int capacity, float price, String buyerId,
                         int quantity, int unknownEventId, int expectedNotFoundStatus,

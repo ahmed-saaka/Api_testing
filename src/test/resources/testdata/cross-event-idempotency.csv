@@ -1,0 +1,2 @@
+name,venue,startsAt,secondEventName,secondVenue,secondStartsAt,capacity,price,buyerId,quantity,expectedSuccessStatus,expectedConflictStatus,expectedClaimedCount,expectedAvailableCount,maxPerRequest
+Cross Event Idempotency Test Event,Test Venue,2027-02-15T10:00:00,Second Cross Event Test,Second Venue,2027-02-16T10:00:00,10,200,MED002,2,201,409,2,8,10

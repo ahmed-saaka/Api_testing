@@ -11,6 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 
+import com.atlassian.oai.validator.restassured.OpenApiValidationFilter;
 import com.frontline.specs.RequestSpecFactory;
 
 public class ClaimRetrievalApiTest {
@@ -49,6 +50,25 @@ public class ClaimRetrievalApiTest {
                                 .body("quantity", equalTo(quantity))
                                 .body("unitPrice", equalTo(price))
                                 .body("totalPrice", equalTo(price * quantity));
+
+                OpenApiValidationFilter.OpenApiValidationException exception = org.junit.jupiter.api.Assertions
+                                .assertThrows(
+                                                OpenApiValidationFilter.OpenApiValidationException.class,
+                                                () -> given()
+                                                                .spec(RequestSpecFactory.getRequestSpecification())
+                                                                .filter(new OpenApiValidationFilter(
+                                                                                RequestSpecFactory.getBaseUrl()
+                                                                                                + "/v3/api-docs"))
+                                                                .pathParam("eventId", eventId)
+                                                                .pathParam("claimId", claimId)
+                                                                .when()
+                                                                .get("/api/events/{eventId}/claims/{claimId}")
+                                                                .then()
+                                                                .statusCode(expectedRetrievalStatus));
+
+                org.junit.jupiter.api.Assertions.assertTrue(
+                                exception.getMessage().contains(
+                                                "validation.response.body.schema.format.date-time"));
         }
 
         @ParameterizedTest

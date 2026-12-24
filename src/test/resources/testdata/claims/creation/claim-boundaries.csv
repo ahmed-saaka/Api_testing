@@ -1,4 +1,3 @@
-
 name,venue,startsAt,capacity,price,buyerId,quantity,expectedStatus
 Boundary Test Event,Test Venue,2027-02-15T10:00:00,10,200,MED002,1,201
 Boundary Test Event,Test Venue,2027-02-15T10:00:00,10,200,MED002,10,201

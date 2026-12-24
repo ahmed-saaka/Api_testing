@@ -22,7 +22,7 @@ public class RequestSpecFactory {
         }
 
         return new RequestSpecBuilder()
-                .setBaseUri(properties.getProperty("base.url"))
+                .setBaseUri(System.getProperty("base.url", properties.getProperty("base.url")))
                 .setContentType("application/json")
                 .build();
     }
@@ -40,6 +40,6 @@ public class RequestSpecFactory {
             properties.load(input);
         }
 
-        return properties.getProperty("base.url");
+        return System.getProperty("base.url", properties.getProperty("base.url"));
     }
 }

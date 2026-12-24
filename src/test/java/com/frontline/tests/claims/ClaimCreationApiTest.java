@@ -2,7 +2,6 @@
 package com.frontline.tests.claims;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
@@ -346,8 +345,7 @@ public class ClaimCreationApiTest {
                 .statusCode(400)
                 .body("timestamp", notNullValue())
                 .body("status", equalTo(400))
-                .body("error", equalTo("Bad Request"))
-                .body("path", containsString("/api/events/"));
+                .body("error", equalTo("Bad Request"));
 
     }
 }

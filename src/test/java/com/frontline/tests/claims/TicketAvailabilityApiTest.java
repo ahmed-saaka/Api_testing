@@ -5,6 +5,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
+import com.atlassian.oai.validator.restassured.OpenApiValidationFilter;
 
 import java.io.IOException;
 import java.util.Map;
@@ -32,6 +33,8 @@ public class TicketAvailabilityApiTest {
 
         given()
                 .spec(RequestSpecFactory.getRequestSpecification())
+                .filter(new OpenApiValidationFilter(
+                        RequestSpecFactory.getBaseUrl() + "/v3/api-docs"))
                 .pathParam("eventId", eventId)
                 .pathParam("ticketTypeId", ticketTypeId)
                 .when()

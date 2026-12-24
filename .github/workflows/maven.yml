@@ -45,6 +45,11 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Install Allure Commandline
+        run: |
+          npm install -g allure-commandline@2.46.2
+          allure --version
+
       - name: Start API and run REST Assured tests
         env:
           DB_URL: jdbc:postgresql://localhost:5432/frontline_tickets_test
@@ -93,18 +98,70 @@ jobs:
           path: gh-pages
 
       - name: Generate Allure HTML report
+        id: allure_report
         if: always()
-        uses: simple-elf/allure-report-action@v1.15
-        with:
-          gh_pages: gh-pages
-          allure_history: allure-history
-          allure_results: target/allure-results
+        run: |
+          mkdir -p allure-history
+          mkdir -p target/allure-results
+
+          # Preserve previous published reports
+          if [ -d gh-pages ]; then
+            cp -a gh-pages/. allure-history/
+          fi
+
+          # Restore history from the previous report
+          if [ -d gh-pages/last-history ]; then
+            mkdir -p target/allure-results/history
+            cp -a gh-pages/last-history/. target/allure-results/history/
+          fi
+
+          # Add GitHub Actions execution information
+          REPORT_BASE_URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+
+          cat > target/allure-results/executor.json <<EOF
+          {
+            "name": "GitHub Actions",
+            "type": "github",
+            "reportName": "REST Assured API Tests",
+            "url": "${REPORT_BASE_URL}",
+            "reportUrl": "${REPORT_BASE_URL}/${GITHUB_RUN_NUMBER}",
+            "buildUrl": "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}",
+            "buildName": "GitHub Actions Run #${GITHUB_RUN_ID}",
+            "buildOrder": ${GITHUB_RUN_NUMBER}
+          }
+          EOF
+
+          # Generate HTML report
+          allure generate --clean target/allure-results -o allure-report
+
+          # Save this run's report
+          mkdir -p "allure-history/${GITHUB_RUN_NUMBER}"
+          cp -a allure-report/. "allure-history/${GITHUB_RUN_NUMBER}/"
+
+          # Preserve history for the next run
+          mkdir -p allure-history/last-history
+          if [ -d allure-report/history ]; then
+            cp -a allure-report/history/. allure-history/last-history/
+          fi
+
+          # Redirect the main Pages URL to the latest report
+          cat > allure-history/index.html <<EOF
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <meta http-equiv="refresh" content="0; url=./${GITHUB_RUN_NUMBER}/index.html">
+            </head>
+            <body>
+              <a href="./${GITHUB_RUN_NUMBER}/index.html">View latest Allure report</a>
+            </body>
+          </html>
+          EOF
       - name: Remove copied Git metadata
-        if: always()
+        if: always() && steps.allure_report.outcome == 'success'
         run: sudo rm -rf allure-history/.git
 
       - name: Inspect generated Allure report
-        if: always()
+        if: always() && steps.allure_report.outcome == 'success'
         run: |
           echo "Checking allure-history..."
           ls -la allure-history/
@@ -114,7 +171,7 @@ jobs:
           git status --short
 
       - name: Publish Allure report to GitHub Pages
-        if: always()
+        if: always() && steps.allure_report.outcome == 'success'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

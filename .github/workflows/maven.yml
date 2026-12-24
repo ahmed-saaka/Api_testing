@@ -101,7 +101,7 @@ jobs:
           allure_results: target/allure-results
       - name: Remove copied Git metadata
         if: always()
-        run: rm -rf allure-history/.git
+        run: sudo rm -rf allure-history/.git
 
       - name: Inspect generated Allure report
         if: always()

@@ -90,6 +90,9 @@ jobs:
             frontline-tests \
             mvn -B test -Dbase.url=http://host.docker.internal:8080
 
+          # Restore runner ownership of Docker-generated reports
+          sudo chown -R "$(id -u):$(id -g)" target
+
       - name: Check Allure results
         if: always()
         run: |

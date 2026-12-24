@@ -17,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 import com.frontline.specs.RequestSpecFactory;
 import java.util.List;
+import io.restassured.response.Response;
 
 public class ClaimIdempotencyApiTest {
 
@@ -33,7 +34,7 @@ public class ClaimIdempotencyApiTest {
                 eventId, capacity, price, name);
         String key = UUID.randomUUID().toString();
 
-        int firstClaimId = given()
+        Response firstResponse = given()
                 .spec(RequestSpecFactory.getRequestSpecification())
                 .header("Idempotency-Key", key)
                 .pathParam("eventId", eventId)
@@ -46,9 +47,9 @@ public class ClaimIdempotencyApiTest {
                 .then()
                 .statusCode(expectedReplayStatus)
                 .extract()
-                .path("claimId");
+                .response();
 
-        int secondClaimId = given()
+        Response secondResponse = given()
                 .spec(RequestSpecFactory.getRequestSpecification())
                 .header("Idempotency-Key", key)
                 .pathParam("eventId", eventId)
@@ -61,13 +62,16 @@ public class ClaimIdempotencyApiTest {
                 .then()
                 .statusCode(expectedReplayStatus)
                 .extract()
-                .path("claimId");
-
-        assertEquals(firstClaimId, secondClaimId);
-
+                .response();
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
                 expectedClaimedCount, expectedAvailableCount, maxPerRequest);
+        assertEquals(
+                firstResponse.jsonPath().getInt("claimId"),
+                secondResponse.jsonPath().getInt("claimId"));
+        assertEquals(
+                firstResponse.getHeader("Location"),
+                secondResponse.getHeader("Location"));
     }
 
     @ParameterizedTest

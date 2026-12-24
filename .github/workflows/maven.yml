@@ -52,7 +52,7 @@ jobs:
 
       - name: Start API and run REST Assured tests
         env:
-          TEST_DB_URL: jdbc:postgresql://localhost:5432/${{ secrets.POSTGRES_DB }}
+          DB_URL: jdbc:postgresql://localhost:5432/${{ secrets.POSTGRES_DB }}
           DB_USERNAME: ${{ secrets.POSTGRES_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
         run: |

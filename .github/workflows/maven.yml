@@ -99,6 +99,9 @@ jobs:
           gh_pages: gh-pages
           allure_history: allure-history
           allure_results: target/allure-results
+      - name: Remove copied Git metadata
+        if: always()
+        run: rm -rf allure-history/.git
 
       - name: Inspect generated Allure report
         if: always()

@@ -2,13 +2,17 @@
 package com.frontline.tests.claims;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
 import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 
@@ -270,5 +274,32 @@ public class ClaimCreationApiTest {
                 .then()
                 .statusCode(expectedStatus)
                 .body("quantity", equalTo(quantity));
+    }
+
+    @Test
+    @DisplayName("Should reject malformed JSON with HTTP 400")
+    @Tag("claims")
+    void malformedJson() throws IOException {
+
+        int eventId = ClaimTestHelpers.createTestEvent(
+                "Malformed JSON Test Event",
+                "Test Venue",
+                "2027-02-15T10:00:00");
+
+        given()
+                .spec(RequestSpecFactory.getRequestSpecification())
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .pathParam("eventId", eventId)
+                .body("{ \"ticketTypeId\": ")
+                .when()
+                .post("/api/events/{eventId}/claims")
+                .then()
+                .log().body()
+                .statusCode(400)
+                .body("timestamp", notNullValue())
+                .body("status", equalTo(400))
+                .body("error", equalTo("Bad Request"))
+                .body("path", containsString("/api/events/"));
+
     }
 }

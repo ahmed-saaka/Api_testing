@@ -10,15 +10,15 @@ import org.junit.jupiter.params.provider.CsvFileSource;
 
 import static io.restassured.RestAssured.given;
 
-
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.notNullValue;
 
 import java.io.IOException;
 
 import java.util.Map;
 
 public class EventApiTest {
-
 
     @DisplayName("Should return all events with HTTP 200")
     @Tag("events")
@@ -31,7 +31,11 @@ public class EventApiTest {
                 .then()
                 .log().ifValidationFails()
                 .statusCode(200)
-                .contentType("application/json");
+                .contentType("application/json")
+                .body("size()", greaterThanOrEqualTo(1))
+                .body("[0].name", notNullValue())
+                .body("[0].venue", notNullValue())
+                .body("[0].startsAt", notNullValue());
     }
 
     @DisplayName("Create new events and show response body and fields")
@@ -39,7 +43,7 @@ public class EventApiTest {
     @CsvFileSource(resources = "/testdata/events/events.csv", numLinesToSkip = 1)
     @ParameterizedTest
     void createEvent(String name, String venue, String startsAt) throws IOException {
-        int eventId = given()
+        given()
                 .spec(RequestSpecFactory.getRequestSpecification())
                 .body(Map.of("name", name, "venue", venue, "startsAt", startsAt))
                 .when()
@@ -49,8 +53,7 @@ public class EventApiTest {
                 .body("name", equalTo(name))
                 .body("venue", equalTo(venue))
                 .body("startsAt",equalTo(startsAt))
-                .extract()
-                .path("id");
+                .body("id", notNullValue());
 
     }
 }

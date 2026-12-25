@@ -7,7 +7,7 @@ Automated API tests for the Frontline Tickets REST API, written with REST Assure
 ```text
 src/test/java/com/frontline/
   specs/RequestSpecFactory.java              Base URL and JSON request specification
-  tests/claims/ClaimTestHelpers.java         Shared fixtures (events, ticket types, claims)
+  tests/support/ClaimTestHelpers.java        Shared fixtures and contract assertions
   tests/claims/ClaimCreationApiTest.java     Claim creation and validation
   tests/claims/ClaimIdempotencyApiTest.java  Idempotency and concurrent retries
   tests/claims/ClaimRetrievalApiTest.java    Claim retrieval
@@ -58,9 +58,26 @@ reports/allure-report/                       Downloaded Allure HTML report
 
 ## Running the tests locally
 
-Start the Frontline Tickets API on `http://localhost:8080` with its PostgreSQL database, then run:
+The test suite does not start the API or PostgreSQL automatically. Start PostgreSQL first. For a local Docker-based database, run:
 
-```bash
+```powershell
+docker run --name frontline-postgres -e POSTGRES_DB=frontline_tickets -e POSTGRES_USER=postgres -e "POSTGRES_PASSWORD=<your-local-postgres-password>" -p 5432:5432 -d postgres:18
+```
+
+If the container already exists, start it with `docker start frontline-postgres` instead.
+
+From the `spring_web_foundamentals` API repository, configure the database connection in PowerShell and start the API:
+
+```powershell
+$env:DB_URL = "jdbc:postgresql://localhost:5432/frontline_tickets"
+$env:DB_USERNAME = "postgres"
+$env:DB_PASSWORD = "<your-local-postgres-password>"
+mvn spring-boot:run
+```
+
+Keep that terminal running. In a second terminal, open this REST Assured project and run:
+
+```powershell
 mvn clean test
 ```
 
@@ -85,18 +102,18 @@ docker run --rm -e BASE_URL=http://host.docker.internal:8080 frontline-tests
 
 Surefire writes test results to `target/surefire-reports/`. Allure results are written to `target/allure-results/`.
 
-The GitHub Actions workflow generates an Allure HTML report after each run and publishes it to GitHub Pages. The downloaded report is saved locally under `reports/allure-report/`.
+The GitHub Actions workflow generates an Allure HTML report after each run and publishes it to GitHub Pages. A report under `reports/allure-report/`, when present, is a local snapshot and is not required to run the tests; the CI-generated report is the published source of truth.
 
 ## Known findings
 
 Tests that document differences from the OpenAPI contract or behaviours treated as defects by the test plan are listed in `docs/TEST_RESULTS.md`.
 
-- `ClaimCreationApiTest.ticketClaim` and `ClaimRetrievalApiTest.getTicketClaim` verify the `createdAt` date-time schema mismatch. They assert the expected OpenAPI validation exception while the mismatch exists.
+- `ClaimCreationApiTest.ticketClaim` and `ClaimRetrievalApiTest.getTicketClaim` verify the `createdAt` date-time schema mismatch. They assert the expected OpenAPI validation exception while the mismatch exists. The API should return an RFC 3339 timestamp including a UTC offset (for example, by serializing an offset-aware date-time) or the API team should explicitly revise the OpenAPI contract if its intended representation differs. Keep this as an API defect/follow-up; this test project does not modify the API.
 - `ClaimCreationApiTest.blankIdempotencyKey` (TC-API-012) checks the expected `400 Bad Request` response. The current API accepts a blank key, which is documented as a finding.
 - The malformed JSON test verifies the `400 Bad Request` response and its returned fields.
 
 ## Continuous integration
 
-The workflow needs these repository secrets: `POSTGRES_DB`, `POSTGRES_USER` and `DB_PASSWORD`. They configure the PostgreSQL service and the API's database connection, and are never stored in the repository.
+The workflow requires these repository secrets: `POSTGRES_DB`, `POSTGRES_USER` and `DB_PASSWORD`. The workflow constructs `DB_URL` from `POSTGRES_DB` and supplies `DB_USERNAME` from `POSTGRES_USER`; `DB_PASSWORD` is used for the PostgreSQL service and API connection. These values must be configured under the repository's Settings → Secrets and variables → Actions and must never be committed. The committed `src/test/resources/config/dev.properties` contains only the non-secret local base URL; do not put passwords, tokens or other credentials in it.
 
 `.github/workflows/maven.yml` runs on pushes to `master`. It checks out the API repository, starts PostgreSQL and the API, runs the test suite, and publishes the Allure report.

@@ -7,15 +7,14 @@ import static org.hamcrest.Matchers.notNullValue;
 import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.Tag;
-
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 
-import com.atlassian.oai.validator.restassured.OpenApiValidationFilter;
 import com.frontline.specs.RequestSpecFactory;
+import com.frontline.tests.support.ClaimTestHelpers;
 
 public class ClaimCreationApiTest {
 
@@ -44,6 +43,7 @@ public class ClaimCreationApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedSuccessStatus)
                 .body("claimId", notNullValue())
                 .body("eventId", equalTo(eventId))
@@ -54,12 +54,9 @@ public class ClaimCreationApiTest {
                 .body("totalPrice", equalTo(price * quantity))
                 .body("createdAt", notNullValue());
 
-        OpenApiValidationFilter.OpenApiValidationException exception = org.junit.jupiter.api.Assertions.assertThrows(
-                OpenApiValidationFilter.OpenApiValidationException.class,
-                () -> given()
+        ClaimTestHelpers.assertCreatedAtDateTimeMismatch(() -> given()
                         .spec(RequestSpecFactory.getRequestSpecification())
-                        .filter(new OpenApiValidationFilter(
-                                RequestSpecFactory.getBaseUrl() + "/v3/api-docs"))
+                        .filter(RequestSpecFactory.getOpenApiValidationFilter())
                         .header("Idempotency-Key", key)
                         .pathParam("eventId", eventId)
                         .body(Map.of(
@@ -70,9 +67,6 @@ public class ClaimCreationApiTest {
                         .post("/api/events/{eventId}/claims")
                         .then()
                         .statusCode(expectedSuccessStatus));
-
-        org.junit.jupiter.api.Assertions.assertTrue(exception.getMessage().contains(
-                "validation.response.body.schema.format.date-time"));
     }
 
     @ParameterizedTest
@@ -98,6 +92,7 @@ public class ClaimCreationApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedStatus);
     }
 
@@ -122,6 +117,7 @@ public class ClaimCreationApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedStatus)
                 .body("fields.quantity", notNullValue());
     }
@@ -131,7 +127,7 @@ public class ClaimCreationApiTest {
     void missingIdempotencyKey(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int expectedBadRequestStatus, int expectedClaimedCount,
-            int expectedAvailableCount) throws IOException {
+            int expectedAvailableCount, int maxPerRequest) throws IOException {
 
         int eventId = ClaimTestHelpers.createTestEvent(
                 name, venue, startsAt);
@@ -140,7 +136,7 @@ public class ClaimCreationApiTest {
                 eventId, capacity, price, name);
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
-                expectedClaimedCount, expectedAvailableCount, 10);
+                expectedClaimedCount, expectedAvailableCount, maxPerRequest);
 
         given()
                 .spec(RequestSpecFactory.getRequestSpecification())
@@ -152,11 +148,12 @@ public class ClaimCreationApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedBadRequestStatus);
 
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
-                expectedClaimedCount, expectedAvailableCount, 10);
+                expectedClaimedCount, expectedAvailableCount, maxPerRequest);
     }
 
     @ParameterizedTest
@@ -164,7 +161,7 @@ public class ClaimCreationApiTest {
     void missingBuyerId(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int unknownTicketTypeId, String blankIdempotencyKey,
-            int expectedBadRequestStatus, int expectedNotFoundStatus)
+            int expectedBadRequestStatus, int expectedNotFoundStatus, int maxPerRequest)
             throws IOException {
 
         int eventId = ClaimTestHelpers.createTestEvent(name, venue, startsAt);
@@ -181,6 +178,7 @@ public class ClaimCreationApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedBadRequestStatus)
                 .body("fields.buyerId", notNullValue());
     }
@@ -190,7 +188,7 @@ public class ClaimCreationApiTest {
     void missingTicketTypeId(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int unknownTicketTypeId, String blankIdempotencyKey,
-            int expectedBadRequestStatus, int expectedNotFoundStatus)
+            int expectedBadRequestStatus, int expectedNotFoundStatus, int maxPerRequest)
             throws IOException {
         int eventId = ClaimTestHelpers.createTestEvent(name, venue, startsAt);
 
@@ -204,6 +202,7 @@ public class ClaimCreationApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedBadRequestStatus)
                 .body("fields.ticketTypeId", notNullValue());
 
@@ -214,7 +213,7 @@ public class ClaimCreationApiTest {
     void unknownTicketType(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int unknownTicketTypeId, String blankIdempotencyKey,
-            int expectedBadRequestStatus, int expectedNotFoundStatus)
+            int expectedBadRequestStatus, int expectedNotFoundStatus, int maxPerRequest)
             throws IOException {
 
         int eventId = ClaimTestHelpers.createTestEvent(name, venue, startsAt);
@@ -230,6 +229,7 @@ public class ClaimCreationApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedNotFoundStatus);
     }
 
@@ -238,7 +238,7 @@ public class ClaimCreationApiTest {
     void ticketTypeBelongsToAnotherEvent(String name, String venue,
             String startsAt, int capacity, float price, String buyerId,
             int quantity, int unknownTicketTypeId, String blankIdempotencyKey,
-            int expectedBadRequestStatus, int expectedNotFoundStatus)
+            int expectedBadRequestStatus, int expectedNotFoundStatus, int maxPerRequest)
             throws IOException {
 
         int firstEventId = ClaimTestHelpers.createTestEvent(name, venue, startsAt);
@@ -259,6 +259,7 @@ public class ClaimCreationApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedNotFoundStatus);
     }
 
@@ -267,7 +268,7 @@ public class ClaimCreationApiTest {
     void blankIdempotencyKey(String name, String venue, String startsAt,
             int capacity, float price, String buyerId, int quantity,
             int unknownTicketTypeId, String blankIdempotencyKey,
-            int expectedBadRequestStatus, int expectedNotFoundStatus)
+            int expectedBadRequestStatus, int expectedNotFoundStatus, int maxPerRequest)
             throws IOException {
 
         int eventId = ClaimTestHelpers.createTestEvent(name, venue, startsAt);
@@ -276,7 +277,7 @@ public class ClaimCreationApiTest {
 
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
-                0, capacity, 10);
+                0, capacity, maxPerRequest);
 
         given()
                 .spec(RequestSpecFactory.getRequestSpecification())
@@ -291,11 +292,12 @@ public class ClaimCreationApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedBadRequestStatus);
 
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
-                0, capacity, 10);
+                0, capacity, maxPerRequest);
     }
 
     @ParameterizedTest
@@ -319,6 +321,7 @@ public class ClaimCreationApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedStatus)
                 .body("quantity", equalTo(quantity));
     }

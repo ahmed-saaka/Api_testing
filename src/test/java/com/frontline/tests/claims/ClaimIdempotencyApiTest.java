@@ -1,8 +1,13 @@
 package com.frontline.tests.claims;
 
+import com.frontline.tests.support.ClaimTestHelpers;
+
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.containsString;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -45,6 +50,7 @@ public class ClaimIdempotencyApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedReplayStatus)
                 .extract()
                 .response();
@@ -60,6 +66,7 @@ public class ClaimIdempotencyApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedReplayStatus)
                 .extract()
                 .response();
@@ -98,6 +105,7 @@ public class ClaimIdempotencyApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedReplayStatus);
 
         given()
@@ -111,7 +119,11 @@ public class ClaimIdempotencyApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
-                .statusCode(expectedStatus);
+                .log().ifValidationFails()
+                .statusCode(expectedStatus)
+                .body("status", equalTo(expectedStatus))
+                .body("error", equalTo("Conflict"))
+                .body("message", containsString("Idempotency key"));
 
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
@@ -160,7 +172,9 @@ public class ClaimIdempotencyApiTest {
                         throw new RuntimeException(e);
 
                     } catch (IOException e) {
-                        throw new RuntimeException(e);
+                        throw new RuntimeException("Concurrent claim request failed for event "
+                                + eventId + ", ticket type " + ticketTypeId
+                                + " and idempotency key " + key, e);
                     }
                 }, executor);
 
@@ -173,23 +187,37 @@ public class ClaimIdempotencyApiTest {
                     .map(CompletableFuture::join)
                     .toList();
 
+            assertEquals(concurrentRequests, responses.size(),
+                    "Every concurrent request should return a response");
             for (Response response : responses) {
-                assertEquals(expectedStatus, response.statusCode());
+                assertEquals(expectedStatus, response.statusCode(),
+                        "Unexpected response body: " + response.asString());
             }
 
-            int expectedClaimId = responses.get(0).path("claimId");
+            Integer expectedClaimIdValue = responses.get(0).path("claimId");
+            assertNotNull(expectedClaimIdValue,
+                    "The first concurrent response must contain claimId: " + responses.get(0).asString());
+            int expectedClaimId = expectedClaimIdValue;
             String expectedLocation = responses.get(0).header("Location");
 
             assertTrue(expectedLocation != null && !expectedLocation.isBlank());
 
             for (Response response : responses) {
-                assertEquals(expectedClaimId, (int) response.path("claimId"));
+                Integer actualClaimId = response.path("claimId");
+                assertNotNull(actualClaimId,
+                        "Concurrent response must contain claimId: " + response.asString());
+                assertEquals(expectedClaimId, actualClaimId);
                 assertEquals(expectedLocation, response.header("Location"));
             }
 
         } finally {
             startSignal.countDown();
             executor.shutdown();
+            if (!executor.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS)) {
+                executor.shutdownNow();
+                assertTrue(executor.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS),
+                        "Concurrent request executor did not terminate");
+            }
         }
 
         ClaimTestHelpers.getTicketAvailability(
@@ -230,6 +258,7 @@ public class ClaimIdempotencyApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedSuccessStatus);
 
         // Second request: reuse the same key and body for another event.
@@ -244,6 +273,7 @@ public class ClaimIdempotencyApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedConflictStatus);
 
         // Confirm that inventory was deducted only once.

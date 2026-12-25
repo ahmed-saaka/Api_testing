@@ -1,2 +1,2 @@
-name,venue,startsAt,capacity,price,buyerId,quantity,expectedBadRequestStatus,expectedClaimedCount,expectedAvailableCount
-Missing Key Test Event,Test Venue,2027-02-15T10:00:00,10,200,MED002,1,400,0,10
+name,venue,startsAt,capacity,price,buyerId,quantity,expectedBadRequestStatus,expectedClaimedCount,expectedAvailableCount,maxPerRequest
+Missing Key Test Event,Test Venue,2027-02-15T10:00:00,10,200,MED002,1,400,0,10,10

@@ -1,2 +1,2 @@
-name,venue,startsAt,capacity,price,buyerId,quantity,unknownTicketTypeId,blankIdempotencyKey,expectedBadRequestStatus,expectedNotFoundStatus
-Negative Claim Test Event,Test Venue,2027-02-15T10:00:00,10,200,MED002,1,2147483647,"   ",400,404
+name,venue,startsAt,capacity,price,buyerId,quantity,unknownTicketTypeId,blankIdempotencyKey,expectedBadRequestStatus,expectedNotFoundStatus,maxPerRequest
+Negative Claim Test Event,Test Venue,2027-02-15T10:00:00,10,200,MED002,1,2147483647,"   ",400,404,10

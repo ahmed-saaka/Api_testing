@@ -10,7 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 
 import com.frontline.specs.RequestSpecFactory;
-import com.frontline.tests.claims.ClaimTestHelpers;
+import com.frontline.tests.support.ClaimTestHelpers;
 
 public class TicketTypeApiTest {
 

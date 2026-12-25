@@ -1,16 +1,21 @@
-package com.frontline.tests.claims;
+package com.frontline.tests.support;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 
+import org.junit.jupiter.api.function.Executable;
+
+import com.atlassian.oai.validator.restassured.OpenApiValidationFilter;
 import com.frontline.specs.RequestSpecFactory;
 
-public class ClaimTestHelpers {
+public final class ClaimTestHelpers {
 
     public static int createTestEvent(String name, String venue, String startsAt)
             throws IOException {
@@ -24,6 +29,7 @@ public class ClaimTestHelpers {
                 .when()
                 .post("/api/events")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(201)
                 .body("name", equalTo(name))
                 .body("venue", equalTo(venue))
@@ -32,7 +38,9 @@ public class ClaimTestHelpers {
                 .path("id");
     }
 
-    static int createTestTicketType(int eventId, int capacity,
+    // CSV fixtures use simple two-decimal test prices; float is retained to match
+    // the existing parameterized test data and API JSON number representation.
+    public static int createTestTicketType(int eventId, int capacity,
             float price, String name) throws IOException {
 
         return given()
@@ -45,6 +53,7 @@ public class ClaimTestHelpers {
                 .when()
                 .post("/api/events/{eventId}/ticket-types")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(201)
                 .body("name", equalTo(name))
                 .body("price", equalTo(price))
@@ -53,7 +62,8 @@ public class ClaimTestHelpers {
                 .path("id");
     }
 
-    static int createTestClaim(int eventId, int ticketTypeId,
+    // Keep price precision consistent with the CSV fixture values used by the suite.
+    public static int createTestClaim(int eventId, int ticketTypeId,
             String buyerId, int quantity, float price,
             int expectedStatus) throws IOException {
 
@@ -68,6 +78,7 @@ public class ClaimTestHelpers {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedStatus)
                 .body("claimId", notNullValue())
                 .body("eventId", equalTo(eventId))
@@ -80,7 +91,7 @@ public class ClaimTestHelpers {
                 .path("claimId");
     }
 
-    static void getTicketAvailability(int eventId, int ticketTypeId,
+    public static void getTicketAvailability(int eventId, int ticketTypeId,
             String expectedName, int expectedCapacity,
             int expectedClaimedCount, int expectedAvailableCount,
             int maxPerRequest) throws IOException {
@@ -92,6 +103,7 @@ public class ClaimTestHelpers {
                 .when()
                 .get("/api/events/{eventId}/ticket-types/{ticketTypeId}/availability")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(200)
                 .body("ticketTypeId", equalTo(ticketTypeId))
                 .body("name", equalTo(expectedName))
@@ -101,20 +113,15 @@ public class ClaimTestHelpers {
                 .body("maxPerRequest", equalTo(maxPerRequest));
     }
 
-
-    static void verifyTicketInventory(int eventId, int ticketTypeId,
-        int expectedClaimedCount, int expectedAvailableCount)
-        throws IOException {
-
-    given()
-            .spec(RequestSpecFactory.getRequestSpecification())
-            .pathParam("eventId", eventId)
-            .pathParam("ticketTypeId", ticketTypeId)
-            .when()
-            .get("/api/events/{eventId}/ticket-types/{ticketTypeId}/availability")
-            .then()
-            .statusCode(200)
-            .body("claimedCount", equalTo(expectedClaimedCount))
-            .body("availableCount", equalTo(expectedAvailableCount));
-}
+    public static void assertCreatedAtDateTimeMismatch(Executable request) {
+        OpenApiValidationFilter.OpenApiValidationException exception =
+                assertThrows(
+                        OpenApiValidationFilter.OpenApiValidationException.class,
+                        request,
+                        "Expected the documented createdAt OpenAPI date-time mismatch");
+        assertTrue(
+                exception.getMessage().contains(
+                        "validation.response.body.schema.format.date-time"),
+                "Known API defect: createdAt does not match the OpenAPI RFC 3339 date-time format");
+    }
 }

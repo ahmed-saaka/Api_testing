@@ -1,10 +1,11 @@
 package com.frontline.tests.claims;
 
+import com.frontline.tests.support.ClaimTestHelpers;
+
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
-import com.atlassian.oai.validator.restassured.OpenApiValidationFilter;
 
 import java.io.IOException;
 import java.util.Map;
@@ -32,13 +33,13 @@ public class TicketAvailabilityApiTest {
 
         given()
                 .spec(RequestSpecFactory.getRequestSpecification())
-                .filter(new OpenApiValidationFilter(
-                        RequestSpecFactory.getBaseUrl() + "/v3/api-docs"))
+                .filter(RequestSpecFactory.getOpenApiValidationFilter())
                 .pathParam("eventId", eventId)
                 .pathParam("ticketTypeId", ticketTypeId)
                 .when()
                 .get("/api/events/{eventId}/ticket-types/{ticketTypeId}/availability")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedStatus)
                 .body("ticketTypeId", equalTo(ticketTypeId))
                 .body("name", equalTo(name))
@@ -100,7 +101,11 @@ public class TicketAvailabilityApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
-                .statusCode(expectedStatus);
+                .log().ifValidationFails()
+                .statusCode(expectedStatus)
+                .body("status", equalTo(expectedStatus))
+                .body("error", equalTo("Conflict"))
+                .body("message", containsString("Not enough tickets available"));
 
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
@@ -122,16 +127,16 @@ public class TicketAvailabilityApiTest {
         int ticketTypeId = ClaimTestHelpers.createTestTicketType(
                 eventId, capacity, price, name);
 
-        // Claim the initial batch of tickets.
+        // Claim the initial quantity supplied by the CSV row.
         ClaimTestHelpers.createTestClaim(
                 eventId, ticketTypeId, buyerId,
                 initialClaimQuantity, price, expectedSuccessStatus);
-        // Claim the next batch of tickets.
+        // Claim the first additional quantity supplied by the CSV row.
 
         ClaimTestHelpers.createTestClaim(
                 eventId, ticketTypeId, buyerId,
                 firstQuantity, price, expectedSuccessStatus);
-        // Attempt a claim that exceeds the remaining tickets.
+        // Attempt the second additional quantity, which should exceed remaining inventory.
         given()
                 .spec(RequestSpecFactory.getRequestSpecification())
                 .header("Idempotency-Key", UUID.randomUUID().toString())
@@ -143,7 +148,11 @@ public class TicketAvailabilityApiTest {
                 .when()
                 .post("/api/events/{eventId}/claims")
                 .then()
-                .statusCode(expectedConflictStatus);
+                .log().ifValidationFails()
+                .statusCode(expectedConflictStatus)
+                .body("status", equalTo(expectedConflictStatus))
+                .body("error", equalTo("Conflict"))
+                .body("message", containsString("Not enough tickets available"));
 
         ClaimTestHelpers.getTicketAvailability(
                 eventId, ticketTypeId, name, capacity,
@@ -170,6 +179,7 @@ public class TicketAvailabilityApiTest {
                 .when()
                 .get("/api/events/{eventId}/ticket-types/{ticketTypeId}/availability")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedNotFoundStatus)
                 .body("timestamp", notNullValue())
                 .body("status", equalTo(expectedNotFoundStatus))
@@ -195,6 +205,7 @@ public class TicketAvailabilityApiTest {
                 .when()
                 .get("/api/events/{eventId}/ticket-types/{ticketTypeId}/availability")
                 .then()
+                .log().ifValidationFails()
                 .statusCode(expectedNotFoundStatus)
                 .body("timestamp", notNullValue())
                 .body("status", equalTo(expectedNotFoundStatus))
